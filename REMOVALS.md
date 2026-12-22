@@ -14,4 +14,4 @@ The platform supplies `TERMINUM_DEPLOYMENT=true`, `PORT=8080`, the public HTTPS 
 | Background email queue when email is not configured | No separate worker is run. With optional email configured, a sleeping replica cannot guarantee scheduled delivery. |
 | Rallly update check | The platform controls image updates. |
 
-These are deployment choices, not deletions from the upstream source. SSO is optional. Retain the generated secrets across redeploys.
+The table describes deployment choices. Separately, this branch deletes the Stripe operator commands for checkout expiry, portal configuration cleanup, API poll add-on pricing, pending proration invoices, repricing, subscription data sync, payment-method sync and space subscription sync. The self-hosted edition does not operate a Stripe billing account. The shared billing runtime, SSO and optional SMTP remain. Retain the generated secrets across redeploys.
