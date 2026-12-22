@@ -320,8 +320,12 @@ export const env = createEnv({
     S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY,
     S3_REGION: process.env.S3_REGION,
     NEXT_PUBLIC_BASE_URL:
+      process.env.RALLLY_PUBLIC_ORIGIN ??
       process.env.NEXT_PUBLIC_BASE_URL ??
-      (vercelUrl ? `https://${vercelUrl}` : undefined),
+      (vercelUrl ? `https://${vercelUrl}` : undefined) ??
+      (process.env.TERMINUM_DEPLOYMENT === "true"
+        ? `http://localhost:${process.env.PORT || 3000}`
+        : undefined),
     NEXT_PUBLIC_POSTHOG_API_KEY: process.env.NEXT_PUBLIC_POSTHOG_API_KEY,
     NEXT_PUBLIC_POSTHOG_API_HOST: process.env.NEXT_PUBLIC_POSTHOG_API_HOST,
     NEXT_PUBLIC_POSTHOG_UI_HOST: process.env.NEXT_PUBLIC_POSTHOG_UI_HOST,

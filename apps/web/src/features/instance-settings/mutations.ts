@@ -1,10 +1,26 @@
 import "server-only";
 
 import { prisma } from "@rallly/database";
+import { encrypt } from "@rallly/utils/encryption";
 import { updateTag } from "next/cache";
-import { replaceStoredAsset } from "@/lib/storage/asset-upload";
+import { env } from "@/env";
+import { replaceStoredAsset } from "@/features/stored-media/service";
 import { instanceSettingsTag } from "./constants";
 import type { BrandingLogoType, FooterLink } from "./schema";
+
+export async function updateDeploymentSettings(
+  publicOrigin: string,
+  config: Record<string, string>,
+) {
+  await prisma.instanceSettings.update({
+    where: { id: 1 },
+    data: {
+      publicOrigin,
+      deploymentConfig: encrypt(JSON.stringify(config), env.SECRET_PASSWORD),
+    },
+    select: { id: true },
+  });
+}
 
 export async function updateInstanceSettings(data: {
   disableUserRegistration?: boolean;

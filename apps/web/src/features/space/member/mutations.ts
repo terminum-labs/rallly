@@ -47,12 +47,14 @@ export async function inviteMember({
   email,
   role,
   inviter,
+  delivery,
 }: {
   spaceId: string;
   spaceName: string;
   email: string;
   role: MemberRole;
   inviter: { id: string; name: string; locale?: string };
+  delivery: "email" | "link";
 }) {
   const existingUser = await prisma.user.findUnique({
     where: { email },
@@ -107,6 +109,12 @@ export async function inviteMember({
     },
   });
 
+  const inviteUrl = absoluteUrl(`/accept-invite/${invite.id}`);
+  if (delivery === "link") {
+    revalidateMembersPage();
+    return { ok: true as const, code: "INVITE_LINK" as const, inviteUrl };
+  }
+
   try {
     await sendSpaceInviteEmail({
       to: email,
@@ -116,7 +124,7 @@ export async function inviteMember({
         spaceName,
         inviterName: inviter.name,
         spaceRole: role,
-        inviteUrl: absoluteUrl(`/accept-invite/${invite.id}`),
+        inviteUrl,
       },
     });
   } catch {

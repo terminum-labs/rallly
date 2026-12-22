@@ -1,6 +1,7 @@
 "use server";
 
 import { subject } from "@casl/ability";
+import { env } from "@/env";
 import { defineAbilityForSpace } from "@/features/space/ability";
 import { getActiveSpaceForUser, getMember } from "@/features/space/data";
 import { defineAbilityForMember } from "@/features/space/member/ability";
@@ -65,6 +66,12 @@ export const inviteMemberAction = authActionClient
       spaceName: space.name,
       email: parsedInput.email,
       role: parsedInput.role,
+      delivery:
+        process.env.TERMINUM_DEPLOYMENT === "true" &&
+        !env.SMTP_HOST &&
+        env.EMAIL_PROVIDER !== "ses"
+          ? "link"
+          : "email",
       inviter: {
         id: ctx.user.id,
         name: ctx.user.name,
@@ -72,7 +79,10 @@ export const inviteMemberAction = authActionClient
       },
     });
 
-    if (result.ok && result.code === "INVITE_SENT") {
+    if (
+      result.ok &&
+      (result.code === "INVITE_SENT" || result.code === "INVITE_LINK")
+    ) {
       track(ctx.user, {
         event: "space_member_invite",
         properties: {

@@ -10,7 +10,7 @@ import { createSpace } from "@/features/space/mutations";
 import { industrySchema } from "@/features/space/schema";
 import { inferIndustry } from "@/features/space/utils";
 import { jobTitleSchema } from "@/features/user/schema";
-import authLib from "@/lib/auth";
+import { getAuthLib } from "@/lib/auth";
 import { identifyGroup, track } from "@/lib/posthog";
 import { authActionClient } from "@/lib/safe-action/server";
 
@@ -50,7 +50,7 @@ export const setupSpaceAction = authActionClient
       // Session-defined target, so the Better-Auth endpoint rather than a
       // mutation: it writes the row and refreshes the session snapshot and
       // cookie cache in one step.
-      await authLib.api.updateUser({
+      await getAuthLib().api.updateUser({
         body: { jobTitle },
         headers: await headers(),
       });

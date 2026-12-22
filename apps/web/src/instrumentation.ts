@@ -12,14 +12,6 @@ export async function register() {
 
     await import("../sentry.server.config");
 
-    if (
-      process.env.TERMINUM_DEPLOYMENT === "true" &&
-      process.env.NEXT_PHASE !== "phase-production-build"
-    ) {
-      const { provisionOwner } = await import("@/features/auth/mutations");
-      await provisionOwner();
-    }
-
     // Conferencing is optional, so a provider turned on without its OAuth
     // app must not stop the server; it is simply not offered.
     const { enabledConferencingProviders, getConfiguredConferencingProviders } =

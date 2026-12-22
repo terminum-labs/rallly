@@ -15,12 +15,12 @@ import {
   updateBrandingLogoSchema,
 } from "@/features/instance-settings/schema";
 import { getWhiteLabelAddon } from "@/features/licensing/data";
-import { AppError } from "@/lib/errors/app-error";
-import { adminActionClient } from "@/lib/safe-action/server";
 import {
   assertAssetKey,
   createAssetUploadUrl,
-} from "@/lib/storage/asset-upload";
+} from "@/features/stored-media/service";
+import { AppError } from "@/lib/errors/app-error";
+import { adminActionClient } from "@/lib/safe-action/server";
 
 async function requireWhiteLabelAddon() {
   const hasWhiteLabelAddon = await getWhiteLabelAddon();

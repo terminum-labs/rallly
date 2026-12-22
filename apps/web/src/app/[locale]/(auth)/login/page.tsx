@@ -9,7 +9,7 @@ import { OrDivider } from "@/features/auth/components/or-divider";
 import { SSOProvider } from "@/features/auth/components/sso-provider";
 import { getRegistrationEnabled } from "@/features/instance-settings/data";
 import { getTranslation } from "@/i18n/server";
-import { authLib, getSessionState } from "@/lib/auth";
+import { getAuthLib, getSessionState } from "@/lib/auth";
 import { LAST_LOGIN_METHOD_COOKIE_NAME } from "@/lib/auth-config";
 import { isFeatureEnabled } from "@/lib/feature-flags/server";
 import { AlreadyLoggedIn } from "../components/already-logged-in";
@@ -61,6 +61,7 @@ export default async function LoginPage(props: {
   const { isRegistrationEnabled, lastLoginMethod, t, i18n } = await loadData();
   const isEmailLoginEnabled = isFeatureEnabled("emailLogin");
 
+  const authLib = getAuthLib();
   const hasGoogleProvider = !!authLib.options.socialProviders.google;
   const hasMicrosoftProvider = !!authLib.options.socialProviders.microsoft;
   const hasOidc = !!authLib.options.plugins.find(

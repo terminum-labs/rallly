@@ -134,6 +134,7 @@ export function InviteMemberForm({
   const { t } = useTranslation();
   const formSchema = useInviteMemberFormSchema();
   const rolePermissionsId = React.useId();
+  const [inviteUrl, setInviteUrl] = React.useState<string>();
 
   const form = useForm({
     defaultValues: {
@@ -148,6 +149,10 @@ export function InviteMemberForm({
       onSuccess: (data) => {
         if (data.ok) {
           switch (data.code) {
+            case "INVITE_LINK":
+              setInviteUrl(data.inviteUrl);
+              form.reset();
+              return;
             case "INVITE_SENT":
               toast.success(
                 t("inviteSent", {
@@ -207,6 +212,33 @@ export function InviteMemberForm({
       },
     }),
   );
+  if (inviteUrl) {
+    return (
+      <div className="grid gap-3">
+        <label htmlFor={rolePermissionsId}>
+          <Trans i18nKey="inviteMemberLink" defaults="Invitation link" />
+        </label>
+        <Input
+          id={rolePermissionsId}
+          readOnly
+          value={inviteUrl}
+          onFocus={(event) => event.currentTarget.select()}
+        />
+        <p>
+          <Trans
+            i18nKey="inviteMemberLinkInstructions"
+            defaults="Share this link privately. The recipient must sign in with the invited email address."
+          />
+        </p>
+        <DialogFooter>
+          <DialogClose render={<Button />}>
+            <Trans i18nKey="done" defaults="Done" />
+          </DialogClose>
+        </DialogFooter>
+      </div>
+    );
+  }
+
   return (
     <Form {...form}>
       <form

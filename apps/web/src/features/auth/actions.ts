@@ -9,7 +9,7 @@ import { getInstanceBranding } from "@/emails/branding";
 import { passwordSchema } from "@/features/auth/schema";
 import { getUserHasPassword } from "@/features/user/data";
 import { getLocale } from "@/i18n/server/get-locale";
-import authLib from "@/lib/auth";
+import { getAuthLib } from "@/lib/auth";
 import { AppError } from "@/lib/errors/app-error";
 import { isFeatureEnabled } from "@/lib/feature-flags/server";
 import { track } from "@/lib/posthog";
@@ -39,7 +39,7 @@ export async function setPasswordForUser({
     });
   }
 
-  await authLib.api.setPassword({
+  await getAuthLib().api.setPassword({
     body: { newPassword: password },
     headers: await headers(),
   });

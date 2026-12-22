@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { prisma } from "@rallly/database";
 import { createLogger } from "@rallly/logger";
 import * as Sentry from "@sentry/nextjs";
@@ -161,32 +162,56 @@ export const linkAnonymousUser = async (
 };
 
 const ownerId = "terminum-owner";
-const ownerEmail = "owner@example.invalid";
 
-export async function provisionOwner() {
-  const password = process.env.TERMINUM_OWNER_PASSWORD;
-  if (!password || password.length < 32 || password.length > 72) {
-    throw new Error("TERMINUM_OWNER_PASSWORD must contain 32 to 72 characters");
+export async function claimOwner({
+  origin,
+  code,
+  email,
+  password,
+}: {
+  origin: string;
+  code: string;
+  email: string;
+  password: string;
+}) {
+  const setupCodeHash = createHash("sha256").update(code).digest("hex");
+  const pendingClaim = {
+    id: 1,
+    ownerClaimedAt: null,
+    setupCodeHash,
+    setupCodeExpiresAt: { gt: new Date() },
+  };
+  if (
+    !(await prisma.instanceSettings.findFirst({
+      where: pendingClaim,
+      select: { id: true },
+    }))
+  ) {
+    return false;
   }
-
-  if (await prisma.user.findUnique({ where: { id: ownerId } })) {
-    return;
-  }
-
   const passwordHash = await hashPassword(password);
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(47050001)`;
-    if (await tx.user.findUnique({ where: { id: ownerId } })) {
-      return;
+    if (await tx.user.count({ where: { isAnonymous: false } })) {
+      return false;
     }
-    if (await tx.user.count()) {
-      throw new Error("Terminum owner provisioning requires a fresh database");
+    const update = await tx.instanceSettings.updateMany({
+      where: { ...pendingClaim, setupCodeExpiresAt: { gt: new Date() } },
+      data: {
+        setupCodeHash: null,
+        setupCodeExpiresAt: null,
+        ownerClaimedAt: new Date(),
+        publicOrigin: origin,
+      },
+    });
+    if (update.count !== 1) {
+      return false;
     }
     await tx.user.create({
       data: {
         id: ownerId,
         name: "Owner",
-        email: ownerEmail,
+        email,
         emailVerified: true,
         role: "admin",
         accounts: {
@@ -207,5 +232,6 @@ export async function provisionOwner() {
         members: { create: { userId: ownerId, role: "ADMIN" } },
       },
     });
+    return true;
   });
 }

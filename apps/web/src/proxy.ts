@@ -79,6 +79,13 @@ function handleApiHost(req: NextRequest) {
 }
 
 export const proxy = async (req: NextRequest) => {
+  if (process.env.RALLLY_OWNER_SETUP_PENDING === "true") {
+    const setupUrl = req.nextUrl.clone();
+    setupUrl.pathname = "/api/setup-owner";
+    setupUrl.search = "";
+    return NextResponse.rewrite(setupUrl);
+  }
+
   const apiHostResponse = handleApiHost(req);
   if (apiHostResponse) {
     return apiHostResponse;

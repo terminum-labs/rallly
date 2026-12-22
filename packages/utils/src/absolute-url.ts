@@ -25,6 +25,7 @@ export function absoluteUrl(
   query: { [key: string]: string | undefined } = {},
 ) {
   const baseUrl =
+    process.env.RALLLY_PUBLIC_ORIGIN ??
     process.env.NEXT_PUBLIC_BASE_URL ??
     getVercelUrl() ??
     (typeof window !== "undefined" ? window.location.origin : null) ??

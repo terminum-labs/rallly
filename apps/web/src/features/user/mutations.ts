@@ -2,10 +2,10 @@ import "server-only";
 
 import type { Prisma, TimeFormat } from "@rallly/database";
 import { prisma } from "@rallly/database";
+import { deleteStoredAsset } from "@/features/stored-media/service";
 import { isOwnAvatarKey } from "@/features/user/utils";
-import { authLib } from "@/lib/auth";
+import { getAuthLib } from "@/lib/auth";
 import { SESSION_TTL_SECONDS } from "@/lib/auth-config";
-import { deleteStoredAsset } from "@/lib/storage/asset-upload";
 
 export async function createUser({
   name,
@@ -64,7 +64,7 @@ export async function updateUserRole({
   userId: string;
   role: "user" | "admin";
 }) {
-  const { internalAdapter } = await authLib.$context;
+  const { internalAdapter } = await getAuthLib().$context;
 
   await internalAdapter.updateUser(userId, {
     role,
@@ -90,7 +90,7 @@ export async function banUser({
   userId: string;
   reason?: string;
 }) {
-  const { internalAdapter } = await authLib.$context;
+  const { internalAdapter } = await getAuthLib().$context;
 
   await internalAdapter.updateUser(userId, {
     banned: true,
@@ -107,7 +107,7 @@ export async function banUser({
 }
 
 export async function unbanUser({ userId }: { userId: string }) {
-  const { internalAdapter } = await authLib.$context;
+  const { internalAdapter } = await getAuthLib().$context;
 
   await internalAdapter.updateUser(userId, {
     banned: false,
@@ -126,7 +126,7 @@ export async function unbanUser({ userId }: { userId: string }) {
 // reason as bans: with secondary storage they live in Redis, and only
 // Better-Auth's own APIs delete those keys.
 export async function hardDeleteUser({ userId }: { userId: string }) {
-  const { internalAdapter } = await authLib.$context;
+  const { internalAdapter } = await getAuthLib().$context;
 
   await internalAdapter.deleteUserSessions(userId);
 

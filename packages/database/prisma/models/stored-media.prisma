@@ -1,0 +1,7 @@
+model StoredMedia {
+  key         String @id
+  contentType String @map("content_type")
+  data        Bytes
+
+  @@map("stored_media")
+}
