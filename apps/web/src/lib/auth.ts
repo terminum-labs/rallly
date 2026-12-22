@@ -450,6 +450,20 @@ export const authLib = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (
+        process.env.TERMINUM_DEPLOYMENT === "true" &&
+        !env.SMTP_HOST &&
+        env.EMAIL_PROVIDER !== "ses" &&
+        (ctx.path.startsWith("/email-otp/") ||
+          ctx.path === "/sign-in/email-otp" ||
+          ctx.path === "/request-password-reset" ||
+          ctx.path === "/send-verification-email")
+      ) {
+        throw new APIError("BAD_REQUEST", {
+          message: "Email delivery is not configured.",
+        });
+      }
+
       // `image` is a built-in field the update endpoint accepts as any
       // string. The only value a user may put there is an avatar they
       // uploaded; provider avatar URLs are written at account creation.

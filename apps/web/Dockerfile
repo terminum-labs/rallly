@@ -31,7 +31,7 @@ RUN pnpm db:generate
 ARG APP_VERSION
 ENV NEXT_PUBLIC_APP_VERSION=$APP_VERSION
 
-ARG SELF_HOSTED
+ARG SELF_HOSTED=true
 ENV NEXT_PUBLIC_SELF_HOSTED=$SELF_HOSTED
 
 RUN SKIP_ENV_VALIDATION=1 pnpm build
@@ -85,7 +85,7 @@ ENV LOG_LEVEL=warn
 # local dev and cloud builds leave it unset and skip outbound calls entirely.
 ENV API_BASE_URL=https://api.rallly.co
 
-ARG SELF_HOSTED
+ARG SELF_HOSTED=true
 ENV NEXT_PUBLIC_SELF_HOSTED=$SELF_HOSTED
 
 EXPOSE 3000

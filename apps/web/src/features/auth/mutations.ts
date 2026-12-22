@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@rallly/database";
 import { createLogger } from "@rallly/logger";
 import * as Sentry from "@sentry/nextjs";
+import { hashPassword } from "better-auth/crypto";
 import {
   countAdoptableOpenPolls,
   reportAdoptionOverLimit,
@@ -158,3 +159,53 @@ export const linkAnonymousUser = async (
 
   return { merged: true };
 };
+
+const ownerId = "terminum-owner";
+const ownerEmail = "owner@example.invalid";
+
+export async function provisionOwner() {
+  const password = process.env.TERMINUM_OWNER_PASSWORD;
+  if (!password || password.length < 32 || password.length > 72) {
+    throw new Error("TERMINUM_OWNER_PASSWORD must contain 32 to 72 characters");
+  }
+
+  if (await prisma.user.findUnique({ where: { id: ownerId } })) {
+    return;
+  }
+
+  const passwordHash = await hashPassword(password);
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(47050001)`;
+    if (await tx.user.findUnique({ where: { id: ownerId } })) {
+      return;
+    }
+    if (await tx.user.count()) {
+      throw new Error("Terminum owner provisioning requires a fresh database");
+    }
+    await tx.user.create({
+      data: {
+        id: ownerId,
+        name: "Owner",
+        email: ownerEmail,
+        emailVerified: true,
+        role: "admin",
+        accounts: {
+          create: {
+            provider: "credential",
+            providerAccountId: ownerId,
+            password: passwordHash,
+          },
+        },
+      },
+    });
+    await tx.space.create({
+      data: {
+        name: "Personal",
+        ownerId,
+        tier: "pro",
+        spaceType: "personal",
+        members: { create: { userId: ownerId, role: "ADMIN" } },
+      },
+    });
+  });
+}
