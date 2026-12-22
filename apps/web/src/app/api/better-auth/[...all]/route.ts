@@ -1,8 +1,16 @@
 import { toNextJsHandler } from "better-auth/next-js";
-import { authLib } from "@/lib/auth";
+import { getAuthLib } from "@/lib/auth";
 import { withPostHog } from "@/lib/posthog";
 
-const { POST: authPost, GET: authGet } = toNextJsHandler(authLib);
+async function handleAuth(request: Request) {
+  if (process.env.RALLLY_OWNER_SETUP_PENDING === "true") {
+    return new Response(null, { status: 503 });
+  }
+  const handlers = toNextJsHandler(getAuthLib());
+  return request.method === "POST"
+    ? handlers.POST(request)
+    : handlers.GET(request);
+}
 
-export const POST = withPostHog(authPost);
-export const GET = withPostHog(authGet);
+export const POST = withPostHog(handleAuth);
+export const GET = withPostHog(handleAuth);

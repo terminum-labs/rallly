@@ -4,14 +4,26 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { assetProfiles } from "@/app/api/storage/asset-profiles";
 import { env } from "@/env";
+import { getStoredMedia } from "@/features/stored-media/data";
+import { saveStoredMedia } from "@/features/stored-media/mutations";
+import { verifyUploadToken } from "@/features/stored-media/service";
 import { isSelfHosted } from "@/lib/constants";
 import { parseAssetKey } from "@/lib/storage/asset-profile";
-import { verifyUploadToken } from "@/lib/storage/asset-upload";
 import { getS3Client } from "@/lib/storage/s3";
 
 const logger = createLogger("api/storage");
 
 async function getAvatar(key: string) {
+  if (process.env.TERMINUM_DEPLOYMENT === "true") {
+    const media = await getStoredMedia(key);
+    if (media) {
+      return {
+        buffer: Buffer.from(media.data),
+        contentType: media.contentType,
+      };
+    }
+  }
+
   const s3Client = getS3Client();
 
   if (!s3Client) {
@@ -128,7 +140,7 @@ export async function PUT(
 
   const s3Client = getS3Client();
 
-  if (!s3Client) {
+  if (!s3Client && process.env.TERMINUM_DEPLOYMENT !== "true") {
     return new NextResponse("Storage not configured", { status: 500 });
   }
 
@@ -143,15 +155,20 @@ export async function PUT(
   }
 
   try {
-    await s3Client.send(
-      new PutObjectCommand({
-        Bucket: env.S3_BUCKET_NAME,
-        Key: key,
-        ContentType: contentType,
-        ContentLength: arrayBuffer.byteLength,
-        Body: new Uint8Array(arrayBuffer),
-      }),
-    );
+    const data = new Uint8Array(arrayBuffer);
+    if (s3Client) {
+      await s3Client.send(
+        new PutObjectCommand({
+          Bucket: env.S3_BUCKET_NAME,
+          Key: key,
+          ContentType: contentType,
+          ContentLength: arrayBuffer.byteLength,
+          Body: data,
+        }),
+      );
+    } else {
+      await saveStoredMedia(key, contentType, data);
+    }
   } catch (error) {
     logger.error({ error, key }, "Failed to upload object to storage");
     return NextResponse.json(

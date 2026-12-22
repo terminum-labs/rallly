@@ -162,6 +162,14 @@ function buildSesOptions(): Record<string, unknown> | undefined {
  * on it, everyone else can ignore it.
  */
 async function dispatch(options: DispatchOptions) {
+  if (
+    process.env.TERMINUM_DEPLOYMENT === "true" &&
+    !process.env.SMTP_HOST &&
+    process.env.EMAIL_PROVIDER !== "ses"
+  ) {
+    return false;
+  }
+
   if (!process.env.SUPPORT_EMAIL) {
     logger.info("SUPPORT_EMAIL not configured - skipping email send");
     return true;

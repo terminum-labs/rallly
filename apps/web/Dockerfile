@@ -31,7 +31,7 @@ RUN pnpm db:generate
 ARG APP_VERSION
 ENV NEXT_PUBLIC_APP_VERSION=$APP_VERSION
 
-ARG SELF_HOSTED
+ARG SELF_HOSTED=true
 ENV NEXT_PUBLIC_SELF_HOSTED=$SELF_HOSTED
 
 RUN SKIP_ENV_VALIDATION=1 pnpm build
@@ -62,10 +62,12 @@ RUN addgroup --system nodejs \
   && adduser --system --ingroup nodejs --home /app --shell /bin/bash nextjs
 
 # Install prisma for runtime migrations (must be resolvable from /app)
-RUN npm add prisma@7
+RUN npm add prisma@7 pg@8
 
 # Copy prisma schema and config for migrations
 COPY --from=builder /app/scripts/docker-start.sh ./
+COPY --from=builder /app/scripts/start-server.cjs /app/scripts/load-instance-secret.cjs ./
+COPY --from=builder /app/packages/utils/src/encryption.ts ./deployment-encryption.mts
 COPY --from=builder /app/packages/database/prisma ./prisma
 COPY --from=builder /app/packages/database/prisma.config.ts ./
 
@@ -85,8 +87,10 @@ ENV LOG_LEVEL=warn
 # local dev and cloud builds leave it unset and skip outbound calls entirely.
 ENV API_BASE_URL=https://api.rallly.co
 
-ARG SELF_HOSTED
+ARG SELF_HOSTED=true
 ENV NEXT_PUBLIC_SELF_HOSTED=$SELF_HOSTED
+ARG TERMINUM_DEPLOYMENT=false
+ENV TERMINUM_DEPLOYMENT=$TERMINUM_DEPLOYMENT
 
 EXPOSE 3000
 

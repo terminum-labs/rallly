@@ -1,11 +1,31 @@
 import "server-only";
 
 import { prisma } from "@rallly/database";
+import { decrypt } from "@rallly/utils/encryption";
 import { unstable_cache } from "next/cache";
+import { env } from "@/env";
 import { isFeatureEnabled } from "@/lib/feature-flags/server";
 import { instanceSettingsTag } from "./constants";
 import type { FooterLink } from "./schema";
 import { FOOTER_LINK_MAX_COUNT, footerLinkSchema } from "./schema";
+
+export async function getDeploymentSettings() {
+  const settings = await prisma.instanceSettings.findUnique({
+    where: { id: 1 },
+    select: { publicOrigin: true, deploymentConfig: true },
+  });
+  return {
+    publicOrigin:
+      settings?.publicOrigin ??
+      process.env.RALLLY_PUBLIC_ORIGIN ??
+      env.NEXT_PUBLIC_BASE_URL,
+    config: settings?.deploymentConfig
+      ? (JSON.parse(
+          decrypt(settings.deploymentConfig, env.SECRET_PASSWORD),
+        ) as Record<string, string>)
+      : {},
+  };
+}
 
 // Stored links are re-validated on read, not just on write: a row edited
 // directly in the database must not be able to put an unsafe href into an

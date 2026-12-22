@@ -7,11 +7,16 @@ import { APIError } from "better-auth/api";
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import * as z from "zod";
+import {
+  assertAssetKey,
+  createAssetUploadUrl,
+  replaceStoredAsset,
+} from "@/features/stored-media/service";
 import { avatarAssetProfile } from "@/features/user/constants";
 import { getUserSignInAccounts, isEmailTaken } from "@/features/user/data";
 import { unbanUser, updateUserRole } from "@/features/user/mutations";
 import { isOwnAvatarKey } from "@/features/user/utils";
-import authLib from "@/lib/auth";
+import { getAuthLib } from "@/lib/auth";
 import { timeFormatSchema, weekStartSchema } from "@/lib/datetime/schema";
 import { AppError } from "@/lib/errors/app-error";
 import { isFeatureEnabled } from "@/lib/feature-flags/server";
@@ -21,11 +26,6 @@ import {
   authActionClient,
   createRateLimitMiddleware,
 } from "@/lib/safe-action/server";
-import {
-  assertAssetKey,
-  createAssetUploadUrl,
-  replaceStoredAsset,
-} from "@/lib/storage/asset-upload";
 import { timezoneSchema } from "@/lib/utils/timezone-schema";
 
 // Self-profile updates call Better-Auth's updateUser endpoint directly
@@ -43,7 +43,7 @@ export const updateUserNameAction = authActionClient
     }),
   )
   .action(async ({ parsedInput }) => {
-    await authLib.api.updateUser({
+    await getAuthLib().api.updateUser({
       body: { name: parsedInput.name },
       headers: await headers(),
     });
@@ -68,7 +68,7 @@ export const updateLocalizationAction = authActionClient
     // The locale cookie is written client-side (see localization-preferences.tsx).
     // Writing it here via next/headers would collide with updateUser's session
     // cookie and drop it.
-    await authLib.api.updateUser({
+    await getAuthLib().api.updateUser({
       body: {
         locale: parsedInput.locale,
         timeZone: parsedInput.timeZone,
@@ -142,7 +142,7 @@ export const unlinkSignInAccountAction = authActionClient
     }
 
     try {
-      await authLib.api.unlinkAccount({
+      await getAuthLib().api.unlinkAccount({
         body: { accountId: account.id },
         headers: await headers(),
       });
@@ -213,7 +213,7 @@ export const updateUserAvatarAction = authActionClient
       currentKey: ownAvatarKey(ctx.user),
       nextKey: imageKey,
       persist: async () => {
-        await authLib.api.updateUser({
+        await getAuthLib().api.updateUser({
           body: { image: imageKey },
           headers: await headers(),
         });
@@ -230,7 +230,7 @@ export const removeUserAvatarAction = authActionClient
       currentKey: ownAvatarKey(ctx.user),
       nextKey: null,
       persist: async () => {
-        await authLib.api.updateUser({
+        await getAuthLib().api.updateUser({
           body: { image: null },
           headers: await headers(),
         });

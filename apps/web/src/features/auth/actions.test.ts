@@ -5,7 +5,7 @@ const getUserHasPassword = vi.fn();
 const sendPasswordAddedEmail = vi.fn();
 
 vi.mock("@/lib/auth", () => ({
-  default: { api: { setPassword } },
+  getAuthLib: () => ({ api: { setPassword } }),
 }));
 vi.mock("@/features/user/data", () => ({ getUserHasPassword }));
 vi.mock("@rallly/emails/templates/password-added", () => ({

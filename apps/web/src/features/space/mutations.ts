@@ -9,7 +9,7 @@ import { createSpaceDTO } from "@/features/space/utils";
 import {
   deleteStoredAsset,
   replaceStoredAsset,
-} from "@/lib/storage/asset-upload";
+} from "@/features/stored-media/service";
 
 export async function createSpace({
   name = "Personal",

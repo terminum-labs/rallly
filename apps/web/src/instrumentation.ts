@@ -33,7 +33,10 @@ export async function register() {
     // during a build, which must not touch the database.
     if (
       !process.env.VERCEL &&
-      process.env.NEXT_PHASE !== "phase-production-build"
+      process.env.NEXT_PHASE !== "phase-production-build" &&
+      (process.env.TERMINUM_DEPLOYMENT !== "true" ||
+        process.env.SMTP_HOST ||
+        process.env.EMAIL_PROVIDER === "ses")
     ) {
       const { startQueuedEmailScheduler } = await import("@/emails/queue");
       startQueuedEmailScheduler();

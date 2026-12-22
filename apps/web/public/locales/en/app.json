@@ -623,6 +623,8 @@
   "inviteMemberDialogPermissionPollsEvents": "Create and manage polls and events",
   "inviteMemberDialogPermissionSettings": "Manage space settings",
   "inviteMemberFormSubmit": "Send invite",
+  "inviteMemberLink": "Invitation link",
+  "inviteMemberLinkInstructions": "Share this link privately. The recipient must sign in with the invited email address.",
   "inviteMembersUpsellDescription": "Invite members to manage polls and events together in this space.",
   "inviteNavHelp": "Help",
   "inviteNotEnoughSeats": "There are not enough seats available to send this invite",

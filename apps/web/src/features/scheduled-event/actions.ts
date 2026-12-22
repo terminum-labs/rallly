@@ -25,7 +25,7 @@ import {
   isEventFull,
 } from "@/features/scheduled-event/utils";
 import { getLocale } from "@/i18n/server/get-locale";
-import { authLib, getSession } from "@/lib/auth";
+import { getAuthLib, getSession } from "@/lib/auth";
 import {
   getDeviceDateTimeConfig,
   getDeviceTimeZone,
@@ -208,7 +208,7 @@ export const submitRsvpAction = actionClient
     if (session?.user) {
       inviteeId = session.user.id;
     } else {
-      const { user } = await authLib.api.signInAnonymous({
+      const { user } = await getAuthLib().api.signInAnonymous({
         headers: await headers(),
       });
       inviteeId = user.id;

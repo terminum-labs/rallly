@@ -2,6 +2,12 @@ model InstanceSettings {
   id                      Int     @id @default(1)
   // Authentication & Security
   disableUserRegistration Boolean @default(false) @map("disable_user_registration")
+  sessionSecret           String? @map("session_secret")
+  publicOrigin            String? @map("public_origin")
+  deploymentConfig        String? @map("deployment_config")
+  setupCodeHash           String? @map("setup_code_hash")
+  setupCodeExpiresAt      DateTime? @map("setup_code_expires_at")
+  ownerClaimedAt          DateTime? @map("owner_claimed_at")
 
   // Anonymous identifier used when the instance checks for updates
   instanceId String @unique @default(dbgenerated("gen_random_uuid()")) @map("instance_id") @db.Uuid

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { absoluteUrl } from "@rallly/utils/absolute-url";
 import { cookies } from "next/headers";
 import { FLASH_MAX_AGE, flashCookieName } from "@/lib/flash/constants";
 
@@ -12,6 +13,6 @@ export async function setFlash(key: string, value: string) {
     maxAge: FLASH_MAX_AGE,
     sameSite: "lax",
     httpOnly: false,
-    secure: process.env.NEXT_PUBLIC_BASE_URL?.startsWith("https://"),
+    secure: absoluteUrl().startsWith("https://"),
   });
 }

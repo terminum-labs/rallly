@@ -29,16 +29,16 @@ import {
   updateSpaceSharedSchema,
   updateSpaceShowBrandingSchema,
 } from "@/features/space/schema";
+import {
+  assertAssetKey,
+  createAssetUploadUrl,
+} from "@/features/stored-media/service";
 import { AppError } from "@/lib/errors/app-error";
 import { identifyGroup, track } from "@/lib/posthog";
 import {
   authActionClient,
   createRateLimitMiddleware,
 } from "@/lib/safe-action/server";
-import {
-  assertAssetKey,
-  createAssetUploadUrl,
-} from "@/lib/storage/asset-upload";
 
 // Resolves the actor's active space, verifies they can update it, and
 // injects it into ctx as `space`.

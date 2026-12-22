@@ -1,8 +1,18 @@
 #!/bin/sh
 set -e
 
-# Needed by next-auth to verify the origin of the request
-export AUTH_URL=$NEXT_PUBLIC_BASE_URL
+if [ "$TERMINUM_DEPLOYMENT" = "true" ]; then
+  : "${DATABASE_URL:?Terminum must attach PostgreSQL}"
+  DATABASE_URL="$(node -e '
+    const raw = process.env.DATABASE_URL;
+    const url = /^(postgres(?:ql)?:\/\/[^/]+@)(\/.*)$/.exec(raw);
+    process.stdout.write(url ? url[1] + "localhost" + url[2] : raw);
+  ')"
+  export DATABASE_URL
+  export SUPPORT_EMAIL="${SUPPORT_EMAIL:-owner@example.invalid}"
+  export REGISTRATION_ENABLED=false
+  unset API_BASE_URL
+fi
 
 if [ "$MAINTENANCE_MODE" = "true" ]; then
   # The database may be unreachable during maintenance
@@ -10,4 +20,4 @@ if [ "$MAINTENANCE_MODE" = "true" ]; then
 else
   ./node_modules/.bin/prisma migrate deploy --config=./prisma.config.ts
 fi
-node apps/web/server.js
+exec node start-server.cjs

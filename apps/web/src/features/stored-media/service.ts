@@ -6,10 +6,14 @@ import { env } from "@/env";
 import { isSelfHosted } from "@/lib/constants";
 import { AppError } from "@/lib/errors/app-error";
 import { createSignature, verifySignature } from "@/lib/signature";
-import type { AssetProfile } from "./asset-profile";
-import { extensionByMimeType, parseAssetKey } from "./asset-profile";
-import { isStorageKey } from "./resolve-storage-url";
-import { getS3Client } from "./s3";
+import type { AssetProfile } from "@/lib/storage/asset-profile";
+import {
+  extensionByMimeType,
+  parseAssetKey,
+} from "@/lib/storage/asset-profile";
+import { isStorageKey } from "@/lib/storage/resolve-storage-url";
+import { getS3Client } from "@/lib/storage/s3";
+import { deleteStoredMedia } from "./mutations";
 
 const UPLOAD_TOKEN_TTL_SECONDS = 3600;
 const SIGNING_CONTEXT = "asset-upload";
@@ -53,7 +57,7 @@ export async function createAssetUploadUrl({
 }) {
   const s3Client = getS3Client();
 
-  if (!s3Client) {
+  if (!s3Client && process.env.TERMINUM_DEPLOYMENT !== "true") {
     throw new AppError({
       code: "INTERNAL_SERVER_ERROR",
       message: "S3 storage has not been configured",
@@ -83,7 +87,7 @@ export async function createAssetUploadUrl({
 
   const key = `${profile.keyPrefix}/${entityId}-${Date.now()}.${extensionByMimeType[fileType]}`;
 
-  if (isSelfHosted) {
+  if (isSelfHosted || !s3Client) {
     const token = signUploadKey(key);
     return {
       url: `/api/storage/upload/${key}?token=${token}`,
@@ -127,6 +131,13 @@ export function assertAssetKey(
  */
 export async function deleteStoredAsset(key: string) {
   if (!isStorageKey(key)) {
+    return;
+  }
+
+  if (
+    process.env.TERMINUM_DEPLOYMENT === "true" &&
+    (await deleteStoredMedia(key))
+  ) {
     return;
   }
 

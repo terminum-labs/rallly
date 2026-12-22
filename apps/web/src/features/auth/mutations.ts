@@ -1,7 +1,9 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { prisma } from "@rallly/database";
 import { createLogger } from "@rallly/logger";
 import * as Sentry from "@sentry/nextjs";
+import { hashPassword } from "better-auth/crypto";
 import {
   countAdoptableOpenPolls,
   reportAdoptionOverLimit,
@@ -158,3 +160,78 @@ export const linkAnonymousUser = async (
 
   return { merged: true };
 };
+
+const ownerId = "terminum-owner";
+
+export async function claimOwner({
+  origin,
+  code,
+  email,
+  password,
+}: {
+  origin: string;
+  code: string;
+  email: string;
+  password: string;
+}) {
+  const setupCodeHash = createHash("sha256").update(code).digest("hex");
+  const pendingClaim = {
+    id: 1,
+    ownerClaimedAt: null,
+    setupCodeHash,
+    setupCodeExpiresAt: { gt: new Date() },
+  };
+  if (
+    !(await prisma.instanceSettings.findFirst({
+      where: pendingClaim,
+      select: { id: true },
+    }))
+  ) {
+    return false;
+  }
+  const passwordHash = await hashPassword(password);
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(47050001)`;
+    if (await tx.user.count({ where: { isAnonymous: false } })) {
+      return false;
+    }
+    const update = await tx.instanceSettings.updateMany({
+      where: { ...pendingClaim, setupCodeExpiresAt: { gt: new Date() } },
+      data: {
+        setupCodeHash: null,
+        setupCodeExpiresAt: null,
+        ownerClaimedAt: new Date(),
+        publicOrigin: origin,
+      },
+    });
+    if (update.count !== 1) {
+      return false;
+    }
+    await tx.user.create({
+      data: {
+        id: ownerId,
+        name: "Owner",
+        email,
+        emailVerified: true,
+        role: "admin",
+        accounts: {
+          create: {
+            provider: "credential",
+            providerAccountId: ownerId,
+            password: passwordHash,
+          },
+        },
+      },
+    });
+    await tx.space.create({
+      data: {
+        name: "Personal",
+        ownerId,
+        tier: "pro",
+        spaceType: "personal",
+        members: { create: { userId: ownerId, role: "ADMIN" } },
+      },
+    });
+    return true;
+  });
+}

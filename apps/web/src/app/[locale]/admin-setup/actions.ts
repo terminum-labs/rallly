@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isInitialAdmin } from "@/features/instance-settings/utils";
 import { updateUserRole } from "@/features/user/mutations";
-import { authLib } from "@/lib/auth";
+import { getAuthLib } from "@/lib/auth";
 import { AppError } from "@/lib/errors/app-error";
 import { authActionClient } from "@/lib/safe-action/server";
 
@@ -23,7 +23,7 @@ export const makeMeAdminAction = authActionClient
     // The session cookie cache still holds the old role, which would send
     // /control-panel straight back here. Re-issue it from the database
     // before redirecting.
-    await authLib.api.getSession({
+    await getAuthLib().api.getSession({
       headers: await headers(),
       query: {
         disableCookieCache: true,

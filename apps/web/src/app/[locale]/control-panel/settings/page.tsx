@@ -13,10 +13,15 @@ import {
   SettingsPageHeader,
   SettingsPageTitle,
 } from "@/components/settings-layout";
-import { getInstanceSettings } from "@/features/instance-settings/data";
+import {
+  getDeploymentSettings,
+  getInstanceSettings,
+} from "@/features/instance-settings/data";
 import { loadFooterLinks } from "@/features/instance-settings/loaders";
+import { loadAdmin } from "@/features/user/loaders";
 import { Trans } from "@/i18n/client";
 import { isSelfHosted } from "@/lib/constants";
+import { DeploymentForm } from "./deployment-form";
 import { FooterLinksField } from "./footer-links-field";
 import { InstanceSettingsForm } from "./instance-settings-form";
 
@@ -33,7 +38,12 @@ async function loadData() {
 }
 
 export default async function InstanceSettingsPage() {
+  await loadAdmin();
   const { instanceSettings, footerLinks } = await loadData();
+  const deployment =
+    process.env.TERMINUM_DEPLOYMENT === "true"
+      ? await getDeploymentSettings()
+      : null;
 
   return (
     <SettingsPage>
@@ -50,6 +60,30 @@ export default async function InstanceSettingsPage() {
       </SettingsPageHeader>
       <SettingsPageContent>
         <PageSectionGroup>
+          {deployment && (
+            <PageSection variant="card">
+              <PageSectionHeader>
+                <PageSectionTitle>Deployment</PageSectionTitle>
+              </PageSectionHeader>
+              <PageSectionContent>
+                <DeploymentForm
+                  publicOrigin={deployment.publicOrigin ?? ""}
+                  defaults={{
+                    SMTP_HOST: deployment.config.SMTP_HOST,
+                    SMTP_PORT: deployment.config.SMTP_PORT,
+                    SMTP_SECURE: deployment.config.SMTP_SECURE,
+                    SMTP_USER: deployment.config.SMTP_USER,
+                    SUPPORT_EMAIL: deployment.config.SUPPORT_EMAIL,
+                    NOREPLY_EMAIL: deployment.config.NOREPLY_EMAIL,
+                    S3_BUCKET_NAME: deployment.config.S3_BUCKET_NAME,
+                    S3_REGION: deployment.config.S3_REGION,
+                    S3_ENDPOINT: deployment.config.S3_ENDPOINT,
+                    S3_ACCESS_KEY_ID: deployment.config.S3_ACCESS_KEY_ID,
+                  }}
+                />
+              </PageSectionContent>
+            </PageSection>
+          )}
           <PageSection variant="card">
             <PageSectionHeader>
               <PageSectionTitle>
